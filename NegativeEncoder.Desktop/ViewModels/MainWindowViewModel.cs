@@ -92,6 +92,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private string _status = Loc.Text("MainWindow.Ready");
     public string Status { get => _status; set => Set(ref _status, value); }
     public string AudioOutput { get => CurrentPreset.AudioOutput; set => CurrentPreset.AudioOutput = value; }
+    private string _imagePath = "";
+    public string ImagePath { get => _imagePath; set => Set(ref _imagePath, value); }
     private string _muxAudio = "";
     public string MuxAudio { get => _muxAudio; set => Set(ref _muxAudio, value); }
     public string MuxOutput { get => CurrentPreset.MuxOutput; set => CurrentPreset.MuxOutput = value; }
@@ -313,6 +315,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (isMux && string.IsNullOrWhiteSpace(MuxAudio)) { Status = Loc.Text("MainWindow.SelectMuxAudio"); return false; }
         if ((operation is TaskOperation.Subtitles or TaskOperation.HdrSubtitles) && string.IsNullOrWhiteSpace(Subtitle))
         { Status = Loc.Text("MainWindow.SelectAss"); return false; }
+        var still = operation is TaskOperation.StillImage or TaskOperation.AlbumCover;
+        if (still && string.IsNullOrWhiteSpace(ImagePath)) { Status = Loc.Text("MainWindow.SelectImage"); return false; }
         var sourceDeclaration = "VIDEO_PATH = " + PythonString(InputPath);
         if (operation == TaskOperation.VapourSynth && inputs.Length > 1 && !Script.Split('\n').Contains(sourceDeclaration))
         { Status = Loc.Text("MainWindow.BatchScript"); return false; }
@@ -325,6 +329,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 : output;
             if (string.Equals(Path.GetFullPath(input.Path), Path.GetFullPath(destination), OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase))
             { Status = Loc.Text("MainWindow.SamePath"); return false; }
+            if (still)
+            {
+                drafts.Add(new TaskDraft(operation, input.Path, destination, CurrentPreset.Copy(), "", "", input.Path, ImagePath));
+                continue;
+            }
             var script = operation == TaskOperation.VapourSynth && inputs.Length > 1
                 ? string.Join("\n", Script.Split('\n').Select(line => line == sourceDeclaration ? "VIDEO_PATH = " + PythonString(input.Path) : line))
                 : Script;

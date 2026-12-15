@@ -527,6 +527,16 @@
               <Button Content="{loc:Tr FunctionTabs.CopyAudio}" Tag="{x:Static models:TaskOperation.PipeCopyAudio}" Click="AddTask_Click" Margin="0,0,8,8"/>
               <Button Content="{loc:Tr FunctionTabs.ProcessAudioVideo}" Tag="{x:Static models:TaskOperation.PipeEncodeAudio}" Click="AddTask_Click" Margin="0,0,8,8"/>
             </WrapPanel>
+            <TextBlock Classes="section" Text="{loc:Tr FunctionTabs.StillVideo}"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Name="StillImageField" Text="{Binding ImagePath}" Watermark="{loc:Tr FunctionTabs.DropImage}" AutomationProperties.Name="{loc:Tr MainWindow.ChooseImage}"/>
+              <Button Grid.Column="1" Content="{loc:Tr FunctionTabs.Browse}" Tag="still-image" Click="Browse_Click" Margin="8,0,0,0"/>
+            </Grid>
+            <TextBlock Classes="muted" Text="{loc:Tr FunctionTabs.StillDescription}"/>
+            <WrapPanel>
+              <Button Content="{loc:Tr FunctionTabs.QueueImage}" Tag="{x:Static models:TaskOperation.StillImage}" Click="AddTask_Click" Margin="0,0,8,8"/>
+              <Button Content="{loc:Tr FunctionTabs.QueueCover}" Tag="{x:Static models:TaskOperation.AlbumCover}" Click="AddTask_Click" Margin="0,0,8,8"/>
+            </WrapPanel>
             <TextBlock Classes="section" Text="{loc:Tr FunctionTabs.BurnSubtitles}"/>
             <Grid ColumnDefinitions="140,*" Margin="0,3">
               <Label Content="{loc:Tr FunctionTabs.AssFile}" Target="{Binding #BurnSubtitleField}" VerticalAlignment="Center"/>

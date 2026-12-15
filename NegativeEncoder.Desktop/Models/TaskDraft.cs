@@ -11,7 +11,7 @@ public sealed record VideoFile(string Path)
 
 // Immutable task inputs, with observable execution state. The preset is copied at enqueue.
 public sealed class TaskDraft(TaskOperation operation, string inputPath, string outputPath, Preset preset,
-    string script, string subtitlePath, string audioInputPath) : ObservableObject
+    string script, string subtitlePath, string audioInputPath, string imagePath = "") : ObservableObject
 {
     public TaskOperation Operation { get; } = operation;
     public string OperationLabel => Loc.Text($"Operation.{Operation}");
@@ -21,6 +21,8 @@ public sealed class TaskDraft(TaskOperation operation, string inputPath, string 
     public string Script { get; } = script;
     public string SubtitlePath { get; } = subtitlePath;
     public string AudioInputPath { get; } = audioInputPath;
+    public string ImagePath { get; } = imagePath;
+    public bool IsStillVideo => Operation is TaskOperation.StillImage or TaskOperation.AlbumCover;
     public string Name => System.IO.Path.GetFileName(InputPath);
     private string _status = Loc.Text("TaskDraft.Waiting");
     public string Status { get => _status; set { if (Set(ref _status, value)) Raise(nameof(Details)); } }
@@ -67,5 +69,6 @@ public sealed class TaskDraft(TaskOperation operation, string inputPath, string 
     public override string ToString() => $"{Name} · {OperationLabel} · {Status}";
     public string Details => Loc.Format("TaskDraft.Paths", OperationLabel, InputPath, OutputPath, Preset.PresetName) +
         Loc.Format("TaskDraft.Video", Preset.Encoder, Preset.Codec, Preset.EncodeMode) +
+        (IsStillVideo ? Loc.Format("TaskDraft.Image", ImagePath) : "") +
         Loc.Format("TaskDraft.Status", SubtitlePath, AudioInputPath, Status, LogPath, Log);
 }

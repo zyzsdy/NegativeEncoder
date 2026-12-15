@@ -15,5 +15,7 @@ public enum TaskOperation
     TagHlg,
     PipeSilent,
     PipeCopyAudio,
-    PipeEncodeAudio
+    PipeEncodeAudio,
+    StillImage,
+    AlbumCover
 }

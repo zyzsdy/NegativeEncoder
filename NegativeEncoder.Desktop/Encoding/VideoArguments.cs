@@ -8,7 +8,7 @@ namespace NegativeEncoder.Desktop.EncodingTasks;
 
 public static class VideoArguments
 {
-    public static List<string> Build(Preset p, HostPlatform host, bool hdr, bool pipe)
+    public static List<string> Build(Preset p, HostPlatform host, bool hdr, bool pipe, bool resizeInEncoder = true)
     {
         if (p.Encoder == Encoder.VTEnc && host.Os != "osx") throw new InvalidOperationException(Loc.Text("VideoArguments.VtMacOnly"));
         if (p.Encoder != Encoder.VTEnc && host.Os == "osx") throw new InvalidOperationException(Loc.Text("VideoArguments.MacRequiresVt"));
@@ -17,21 +17,30 @@ public static class VideoArguments
         if (p.IsUseDeInterlace && !EncoderCapabilities.Deinterlacers(p.Encoder).Contains(p.DeInterlaceMethodPreset))
             throw new InvalidOperationException(Loc.Format("VideoArguments.UnsupportedDeinterlacing", p.Encoder));
         var args = p.IsVtEnc ? Vt(p, hdr) : LegacyVideoArguments.Build(p, hdr, pipe, host);
-        if (p.IsSetOutputRes) args.AddRange(["--output-res", $"{p.OutputResWidth}x{p.OUtputResHeight}"]);
+        if (resizeInEncoder && p.IsSetOutputRes) args.AddRange(["--output-res", $"{p.OutputResWidth}x{p.OUtputResHeight}"]);
         if (p.IsSetAvSync)
         {
             args.AddRange(["--avsync", p.AVSync.ToString().ToLowerInvariant()]);
             if (p.IsVtEnc && p.AVSync != AVSync.Vfr)
             {
-                var parts = p.FrameRate.Split('/');
-                if (parts.Length > 2 || parts.Any(part => !int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n <= 0))
-                    throw new InvalidOperationException(Loc.Format("VideoArguments.InvalidFrameRate", p.FrameRate));
+                _ = ParseFrameRate(p.FrameRate);
                 args.AddRange(["--fps", p.FrameRate]);
             }
         }
         if (p.IsVtEnc && p.EncodeMode == EncodeMode.CBR && (!p.IsSetAvSync || p.AVSync == AVSync.Vfr))
             throw new InvalidOperationException(Loc.Text("VideoArguments.CbrRequiresCfr"));
         return args;
+    }
+
+    internal static (int Numerator, int Denominator) ParseFrameRate(string rate)
+    {
+        var parts = rate.Split('/');
+        var denominator = 1;
+        if (parts.Length > 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var numerator) ||
+            parts.Length == 2 && !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out denominator) ||
+            numerator <= 0 || denominator <= 0)
+            throw new InvalidOperationException(Loc.Format("VideoArguments.InvalidFrameRate", rate));
+        return (numerator, denominator);
     }
 
     private static List<string> Vt(Preset p, bool hdr)

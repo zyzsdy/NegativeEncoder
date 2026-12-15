@@ -7,7 +7,8 @@ public sealed record EncoderCommand(string Executable, IReadOnlyList<string> Arg
 {
     public string Preview => string.Join(" ", new[] { Executable }.Concat(Arguments).Select(a => System.Text.Json.JsonSerializer.Serialize(a)));
 }
-public sealed record EncodingStep(string Name, EncoderCommand Command, EncoderCommand? Producer = null, string? IntermediateVideo = null);
+public sealed record EncodingStep(string Name, EncoderCommand Command, EncoderCommand? Producer = null, string? IntermediateVideo = null,
+    StillVideoInput? StillInput = null);
 public sealed record EncodingPlan(string WorkDirectory, string StagedOutput, List<EncodingStep> Steps, string? ScriptPath = null, string? Script = null);
 
 public sealed class EncodingPlanBuilder(ToolLibraryService library)
@@ -56,7 +57,7 @@ public sealed class EncodingPlanBuilder(ToolLibraryService library)
         }
         void Mux(string video, string audio, OutputFormat format)
         {
-            var args = new List<string> { "-i", video, "-i", audio, "-map", "0:v:0", "-map", "1:a", "-c", "copy" };
+            var args = new List<string> { "-i", video, "-i", audio, "-map", "0:v:0", "-map", task.IsStillVideo ? "1:a:0" : "1:a", "-c", "copy" };
             if (format == OutputFormat.MP4) args.AddRange(["-movflags", "+faststart"]);
             args.AddRange(["-f", Format(format), output]);
             steps.Add(new(Loc.Text("Operation.Mux"), Ffmpeg(args), IntermediateVideo: video == task.InputPath ? null : video));
@@ -81,7 +82,7 @@ public sealed class EncodingPlanBuilder(ToolLibraryService library)
             steps.Add(new(Loc.Text("EncodingPlan.HevcColorTags"), Ffmpeg(["-i", task.InputPath, "-map", "0", "-c", "copy", "-bsf:v", $"hevc_metadata=colour_primaries={prim}:transfer_characteristics={transfer}:matrix_coefficients={matrix}", "-f", Format(p.OutputFormat), output])));
             return plan;
         }
-        var pipe = IsPipe(task.Operation);
+        var pipe = task.IsStillVideo || IsPipe(task.Operation);
         if (!pipe && task.Operation is not (TaskOperation.Video or TaskOperation.HdrVideo or TaskOperation.Subtitles or TaskOperation.HdrSubtitles))
             throw new InvalidOperationException(Loc.Format("EncodingPlan.UnknownOperation", task.Operation));
         var audioMode = task.Operation switch
@@ -95,7 +96,13 @@ public sealed class EncodingPlanBuilder(ToolLibraryService library)
         // encoder's potentially different AAC backend. VTEnc handles direct macOS audio.
         var separateAudio = audioMode != AudioEncode.None && (pipe || !p.IsUseCustomParameters && audioMode == AudioEncode.Encode && library.Host.Os != "osx");
         var videoOutput = separateAudio ? Path.Combine(work, "video.mkv") : output;
-        var args = VideoArguments.Build(p, library.Host, task.Operation is TaskOperation.HdrVideo or TaskOperation.HdrSubtitles, pipe);
+        var args = VideoArguments.Build(p, library.Host, task.Operation is TaskOperation.HdrVideo or TaskOperation.HdrSubtitles, pipe,
+            resizeInEncoder: !task.IsStillVideo);
+        if (task.IsStillVideo && !p.IsUseCustomParameters)
+        {
+            if (p.IsVtEnc) sourceColor = new("bt709", "bt709", "bt709", "limited", "center");
+            else args.AddRange(["--colormatrix", "bt709", "--colorprim", "bt709", "--transfer", "bt709", "--colorrange", "limited"]);
+        }
         if (sourceColor is not null)
             args.AddRange(["--vpp-colorspace", sourceColor.Colorspace, "--input-chroma-loc", sourceColor.VtChromaLocation]);
         args.AddRange(["-i", pipe ? "-" : task.InputPath, "-o", videoOutput, "-f", separateAudio ? "matroska" : Format(p.OutputFormat)]);
@@ -112,7 +119,16 @@ public sealed class EncodingPlanBuilder(ToolLibraryService library)
             args.AddRange(["--vpp-subburn", "filename=\"" + task.SubtitlePath + "\""]);
         }
         EncoderCommand? producer = null;
-        if (task.Operation == TaskOperation.VapourSynth)
+        StillVideoInput? stillInput = null;
+        if (task.IsStillVideo)
+        {
+            if (audioMode == AudioEncode.None) throw new InvalidOperationException(Loc.Text("StillVideo.AudioRequired"));
+            _ = StillVideo.TargetSize(task);
+            var scan = Ffmpeg(["-v", "error", "-progress", "pipe:1", "-i", task.InputPath, "-map", "0:a:0", "-c:a", "copy", "-f", "null", "-"]);
+            stillInput = new(new(library.FindFfprobe(), ["-v", "error", "-select_streams", "a:0", "-show_entries",
+                "stream=duration:stream_tags=DURATION", "-of", "json", "-i", task.InputPath]), scan);
+        }
+        else if (task.Operation == TaskOperation.VapourSynth)
         {
             if (string.IsNullOrWhiteSpace(task.Script)) throw new InvalidOperationException(Loc.Text("EncodingPlan.EmptyScript"));
             var runtime = library.ActiveRuntime() ?? throw new InvalidOperationException(Loc.Text("EncodingPlan.MissingRuntime"));
@@ -130,7 +146,7 @@ public sealed class EncodingPlanBuilder(ToolLibraryService library)
             ffmpegArgs.AddRange(["-f", "yuv4mpegpipe", "-"]);
             producer = Ffmpeg(ffmpegArgs);
         }
-        steps.Add(new(Loc.Text("Operation.Video"), Command(EncoderCapabilities.ToolId(p.Encoder), args), producer));
+        steps.Add(new(Loc.Text("Operation.Video"), Command(EncoderCapabilities.ToolId(p.Encoder), args), producer, StillInput: stillInput));
         if (separateAudio)
         {
             var audio = task.InputPath;

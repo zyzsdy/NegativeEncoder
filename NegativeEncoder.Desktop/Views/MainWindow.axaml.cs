@@ -270,14 +270,31 @@ public partial class MainWindow : Window
                     AppleUniformTypeIdentifiers = FilePickerFileTypes.All.AppleUniformTypeIdentifiers,
                     MimeTypes = FilePickerFileTypes.All.MimeTypes
                 };
-                var filters = target == "subtitle"
-                    ? new[] { new FilePickerFileType(Loc.Text("MainWindow.AssSubtitles")) { Patterns = ["*.ass", "*.ssa"] }, allFiles }
-                    : target == "videos"
-                        ? new[] { new FilePickerFileType(Loc.Text("MainWindow.VideoFilter")) { Patterns = ["*.mp4", "*.mkv", "*.mov", "*.avi", "*.ts", "*.m2ts", "*.webm", "*.flv", "*.wmv", "*.m4v", "*.mpg", "*.mpeg"] }, allFiles }
-                        : new[] { allFiles };
+                FilePickerFileType[] filters = target switch
+                {
+                    "subtitle" => [new(Loc.Text("MainWindow.AssSubtitles")) { Patterns = ["*.ass", "*.ssa"] }, allFiles],
+                    "still-image" => [new(Loc.Text("MainWindow.ImageFilter"))
+                    {
+                        Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.gif"],
+                        AppleUniformTypeIdentifiers = ["public.image"]
+                    }, allFiles],
+                    "videos" => [new(Loc.Text("MainWindow.VideoFilter"))
+                    {
+                        Patterns = ["*.mp4", "*.mkv", "*.mov", "*.avi", "*.ts", "*.m2ts", "*.webm", "*.flv", "*.wmv", "*.m4v", "*.mpg", "*.mpeg",
+                            "*.mp3", "*.m4a", "*.flac", "*.wav", "*.aac", "*.ogg", "*.opus", "*.wma", "*.aiff", "*.mka"],
+                        AppleUniformTypeIdentifiers = ["public.movie", "public.audio"]
+                    }, allFiles],
+                    _ => [allFiles]
+                };
                 var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                 {
-                    Title = target == "subtitle" ? Loc.Text("MainWindow.ChooseSubtitle") : target == "mux-audio" ? Loc.Text("MainWindow.ChooseAudio") : Loc.Text("MainWindow.ImportVideos"),
+                    Title = Loc.Text(target switch
+                    {
+                        "subtitle" => "MainWindow.ChooseSubtitle",
+                        "mux-audio" => "MainWindow.ChooseAudio",
+                        "still-image" => "MainWindow.ChooseImage",
+                        _ => "MainWindow.ImportVideos"
+                    }),
                     AllowMultiple = target == "videos",
                     FileTypeFilter = filters
                 });
@@ -285,6 +302,7 @@ public partial class MainWindow : Window
                 if (paths.Length == 0) return;
                 if (target == "videos") Model.AddFiles(paths);
                 else if (target == "subtitle") Model.Subtitle = paths[0];
+                else if (target == "still-image") Model.ImagePath = paths[0];
                 else Model.MuxAudio = paths[0];
             }
         }

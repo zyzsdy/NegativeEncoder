@@ -24,17 +24,22 @@ exists in this preview. No legacy configuration is read or written.
 
 - Import: native file picker or drop files into the left pane. Cancel changes nothing.
   Importing adds paths only; it does not inspect media or invoke a tool. Duplicate
-  paths are ignored. Dropping videos on the global input prepends the new files in drop
-  order and selects the first new file. The subtitle and mux audio input fields use
+  paths are ignored. Dropping media files on the global input prepends the new files in drop
+  order and selects the first new file. The subtitle, still image and mux audio input fields use
   the absolute path of the first dropped local file. Removing list entries never deletes files from disk.
 - Selection: selected input is reflected in the input field; the output defaults to
   `<name>_encoded.<format>`. Batch mode uses all files and derives individual names.
+- The still video section in Common accepts one image for the selected inputs. Both actions
+  use only the first audio track and its duration. Image mode center-crops down to
+  multiples of four before optional resizing. Album cover mode always uses the
+  encoder resize dimensions, preserving the artwork aspect ratio against a blurred
+  background. Both modes require audio copy or encoding.
 - Forms: controls bind to the current preset; dependencies follow original encoder
   restrictions, with VTEnc options mapped from its own implementation. Startup selects
   macOS VTEnc or a detected Windows/Linux GPU; failed detection is reported. Options
   describe encoder features; successful execution still requires driver/session support.
 - Presets store encoding, batch, output and generator settings. Subtitle and audio
-  input paths and the VS script belong to the current session. Each queued task captures
+  input paths, the still image path and the VS script belong to the current session. Each queued task captures
   its own copy. Only the active preset can have a recovery draft and an asterisk in
   the title and menus. Restart restores that draft. When switching away, Save commits
   the edits and switches, Don’t save restores the saved settings and switches, and

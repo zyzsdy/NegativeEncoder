@@ -26,6 +26,7 @@ public sealed class EncodingRunner(ToolLibraryService library, AppSettings setti
         if (!File.Exists(task.InputPath)) throw new FileNotFoundException(Loc.Text("EncodingRunner.MissingInput"), task.InputPath);
         if (File.Exists(task.OutputPath) || Directory.Exists(task.OutputPath)) throw new IOException(Loc.Format("EncodingRunner.OutputExists", task.OutputPath));
         if (!Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(task.OutputPath)))) throw new DirectoryNotFoundException(Loc.Text("EncodingRunner.MissingOutputDirectory"));
+        if (task.IsStillVideo && !File.Exists(task.ImagePath)) throw new FileNotFoundException(Loc.Format("StillVideo.MissingImage", task.ImagePath), task.ImagePath);
         if (task.Operation == TaskOperation.Mux && !File.Exists(task.AudioInputPath)) throw new FileNotFoundException(Loc.Text("EncodingRunner.MissingMuxAudio"), task.AudioInputPath);
         if ((task.Operation is TaskOperation.Subtitles or TaskOperation.HdrSubtitles) && !File.Exists(task.SubtitlePath)) throw new FileNotFoundException(Loc.Text("EncodingRunner.MissingSubtitle"), task.SubtitlePath);
     }
@@ -55,7 +56,7 @@ public sealed class EncodingRunner(ToolLibraryService library, AppSettings setti
             VtSourceColor? color = null;
             var audioOnly = task.Operation == TaskOperation.Audio && library.Host.Os == "osx";
             var ffprobe = audioOnly ? null : colorProbe ?? library.FindFfprobe(required: false);
-            if (ffprobe is not null)
+            if (!task.IsStillVideo && ffprobe is not null)
             {
                 task.Status = Loc.Text("EncodingRunner.ProbingVideo");
                 (length, color) = await VideoLength.ProbeAsync(ffprobe, task.InputPath, colorProbe is not null, Report, token);
@@ -68,6 +69,17 @@ public sealed class EncodingRunner(ToolLibraryService library, AppSettings setti
             {
                 var step = plan.Steps[index];
                 token.ThrowIfCancellationRequested();
+                StillVideo? stillVideo = null;
+                if (step.StillInput is { } stillInput)
+                {
+                    task.Status = Loc.Text("StillVideo.Probe");
+                    var seconds = await stillInput.DurationAsync(Report, token);
+                    task.Status = Loc.Text("StillVideo.Rendering");
+                    Report(Loc.Format("TaskDraft.Image", task.ImagePath));
+                    stillVideo = await Task.Run(() => StillVideo.Create(task, seconds, token), token);
+                    length = stillVideo.Length;
+                    Report(stillVideo.Header);
+                }
                 task.Status = Loc.Format("EncodingRunner.RunningStep", step.Name);
                 Report($"\n[{step.Name}]\n{step.Producer?.Preview}\n{step.Command.Preview}\n");
                 var vs = step.Producer is not null && plan.ScriptPath is not null;
@@ -90,7 +102,7 @@ public sealed class EncodingRunner(ToolLibraryService library, AppSettings setti
                 }
                 Update(new(TotalFrames: stepLength.Frames, EstimatedTotal: stepLength.EstimatedFrames));
                 var tracker = new StepProgress(stepLength, Update);
-                await RunStepAsync(step, Report, token, tracker, vs);
+                await RunStepAsync(step, Report, token, tracker, vs, stillVideo);
                 if (index == 0) encodedVideoFrames = tracker.CompletedFrames;
             }
             token.ThrowIfCancellationRequested();
@@ -130,9 +142,9 @@ public sealed class EncodingRunner(ToolLibraryService library, AppSettings setti
     }
 
     public static async Task RunStepAsync(EncodingStep step, Action<string> report, CancellationToken token,
-        StepProgress? progress = null, bool vsProducer = false)
+        StepProgress? progress = null, bool vsProducer = false, StillVideo? stillVideo = null)
     {
-        using var consumer = CreateProcess(step.Command, step.Producer is not null);
+        using var consumer = CreateProcess(step.Command, step.Producer is not null || stillVideo is not null);
         using var producer = step.Producer is null ? null : CreateProcess(step.Producer, false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
         consumer.Start();
@@ -165,11 +177,16 @@ public sealed class EncodingRunner(ToolLibraryService library, AppSettings setti
                 producer.Start();
                 producerCancellation = stop.Token.Register(() => Kill(producer));
                 producerError = Read(producer.StandardError, vsProducer && progress is not null ? progress.ReadVs : null);
-                transfer = Transfer();
             }
+            if (producer is not null || stillVideo is not null) transfer = Transfer();
             async Task Transfer()
             {
-                try { await producer!.StandardOutput.BaseStream.CopyToAsync(consumer.StandardInput.BaseStream, stop.Token); }
+                try
+                {
+                    var input = consumer.StandardInput.BaseStream;
+                    if (stillVideo is not null) await stillVideo.WriteAsync(input, stop.Token);
+                    else await producer!.StandardOutput.BaseStream.CopyToAsync(input, stop.Token);
+                }
                 finally { consumer.StandardInput.Close(); }
             }
             async Task Watch(Process process)

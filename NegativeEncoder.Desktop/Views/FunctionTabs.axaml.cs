@@ -13,6 +13,7 @@ public partial class FunctionTabs : UserControl
         FileDrop.AcceptPath(SubtitleField);
         FileDrop.AcceptPath(BurnSubtitleField);
         FileDrop.AcceptPath(MuxAudioField);
+        FileDrop.AcceptPath(StillImageField);
         ScriptEditor.SyntaxHighlighting = AvaloniaEdit.Highlighting.HighlightingManager.Instance.GetDefinition("Python");
     }
 

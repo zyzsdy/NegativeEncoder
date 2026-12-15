@@ -137,6 +137,12 @@ public sealed class DesktopTests
                 Assert.Equal(first, tab == 4 ? model.MuxAudio : model.Subtitle);
                 Assert.Equal("old", tab == 4 ? model.Subtitle : model.MuxAudio);
             }
+            tabs.SelectedIndex = 5;
+            var image = view.FindControl<TextBox>("StillImageField")!;
+            Drop(image);
+            Assert.Equal(first, model.ImagePath);
+            model.ImagePath = "cover.png";
+            Assert.Equal("cover.png", image.Text);
             Assert.Single(model.Files);
             Drop(window.FindControl<TextBox>("InputPath")!);
             Assert.Equal(new[] { first, second, existing }, model.Files.Select(f => f.Path));
