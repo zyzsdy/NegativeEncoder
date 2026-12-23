@@ -11,6 +11,9 @@
 
 ## 1. 确定发布提交和版本
 
+本体从 [Latest Release](https://github.com/zyzsdy/NegativeEncoder/releases/latest) 的 HTTP 302 响应读取正式版标签，预发布版保持 `--latest=false`。
+首次发布使用静态清单的客户端前，确认 [工具版本清单](TOOL-LIBRARY.md#工具版本清单) 已由 Actions 发布到 `updates` 分支，并能访问 [tools.json](https://raw.githubusercontent.com/zyzsdy/NegativeEncoder/updates/tools.json)。
+
 先在 [桌面项目](NegativeEncoder.Desktop/NegativeEncoder.Desktop.csproj) 的 `<Version>` 中设置目标版本，并确认版本提交和要发布的修复都已进入远端发布分支。各构建机使用同一个提交和符合 [global.json](global.json) 的 .NET 10 SDK。并行打包时使用独立的源码目录，避免不同目标同时写入 `obj/`。
 
 下面以 `next` 分支发布 beta 版为例。发布端命令在 macOS 的同一个 Bash 会话中，从仓库根目录执行，需要 Git、GitHub CLI、`jq` 和 `shasum`。把 `previous` 改为上一次发布的标签。如果 SDK 安装在 `~/.dotnet`，先将该目录加入 `PATH`。

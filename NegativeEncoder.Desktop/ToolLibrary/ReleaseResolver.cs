@@ -3,95 +3,80 @@ using System.Text.RegularExpressions;
 
 namespace NegativeEncoder.Desktop.ToolLibrary;
 
-public sealed class ReleaseResolver(DistributionClient client, HostPlatform host)
+// One snapshot per online refresh. A null entry means the publisher found no matching build.
+public sealed class ReleaseResolver
 {
+    private const string CatalogUrl = "https://raw.githubusercontent.com/zyzsdy/NegativeEncoder/updates/tools.json";
+    private sealed record Catalog(int SchemaVersion, DateTimeOffset GeneratedAt, Dictionary<string, Entry?> Tools);
+    private sealed record Entry(string Version, bool Prerelease, Dictionary<string, Build?> Platforms);
+    private sealed record Build(string Source, DownloadAsset[] Assets);
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Strict)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    private readonly HostPlatform _host;
+    private readonly Catalog _catalog;
+
+    private ReleaseResolver(HostPlatform host, Catalog catalog)
+    {
+        _host = host;
+        _catalog = catalog;
+    }
+
     public static string? Unsupported(ToolDefinition tool, HostPlatform host) => tool.Id switch
     {
         "vtenc" when host.Os != "osx" || host.Architecture != "arm64" => Loc.Text("ReleaseResolver.VtPlatform"),
         "nvenc" or "qsvenc" or "vceenc" when host.Os == "osx" || host.Architecture != "x64" => Loc.Text("ReleaseResolver.PlatformUnavailable"),
         "ffmpeg" when host.Os == "win" && host.Architecture != "x64" => Loc.Text("ReleaseResolver.WindowsArmUnavailable"),
+        "ffmpeg" when host.Architecture is not ("x64" or "arm64") => Loc.Text("ReleaseResolver.UnsupportedCpu"),
         _ => null
     };
 
-    public async Task<ToolRelease> ResolveAsync(ToolDefinition tool, CancellationToken token)
+    public static async Task<ReleaseResolver> LoadAsync(DistributionClient client, HostPlatform host, CancellationToken token)
     {
-        if (Unsupported(tool, host) is { } reason) throw new NotSupportedException(reason);
-        if (tool.Id == "ffmpeg") return await FfmpegAsync(token);
-        using var document = await client.JsonAsync($"https://api.github.com/repos/{tool.Repository}/releases", token);
-        var release = SelectPublishedRelease(document.RootElement);
-        var version = release.GetProperty("tag_name").GetString()!;
-        var pattern = tool.Id == "vtenc" ? @"^vtenc-.+-macos-arm64\.zip$" : host.Os == "win"
-            ? $@"^{tool.Name}C_[0-9.]+_x64\.7z$" : $@"^{tool.Id}c_[0-9.]+_amd64\.deb$";
-        var asset = SelectAsset(release, pattern);
-        return new(version.TrimStart('v'), release.GetProperty("html_url").GetString()!, [await AssetAsync(asset, release, token)],
-            release.GetProperty("prerelease").GetBoolean());
+        var json = await client.TextAsync(CatalogUrl, token);
+        var catalog = JsonSerializer.Deserialize<Catalog>(json, Options)
+            ?? throw new InvalidDataException(Loc.Format("LibraryModels.EmptyJson", CatalogUrl));
+        if (catalog.SchemaVersion != 1)
+            throw new InvalidDataException(Loc.Format("ReleaseResolver.UnknownSchema", catalog.SchemaVersion));
+        var age = DateTimeOffset.UtcNow - catalog.GeneratedAt;
+        if (age > TimeSpan.FromDays(1) || age < -TimeSpan.FromHours(1))
+            throw new InvalidDataException(Loc.Format("ReleaseResolver.InvalidTime", catalog.GeneratedAt));
+        return new(host, catalog);
     }
 
-    private static JsonElement SelectPublishedRelease(JsonElement releases)
+    public ToolRelease Resolve(ToolDefinition tool)
     {
-        // Preserve GitHub's release order, allowing prereleases but never drafts.
-        foreach (var release in releases.EnumerateArray())
-            if (!release.GetProperty("draft").GetBoolean()) return release;
-        throw new NotSupportedException(Loc.Text("ReleaseResolver.NoRelease"));
-    }
-
-    public static void EnsureStable(JsonElement release)
-    {
-        if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean())
+        if (Unsupported(tool, _host) is { } reason) throw new NotSupportedException(reason);
+        if (!_catalog.Tools.TryGetValue(tool.Id, out var entry)) throw InvalidBuild();
+        if (entry is null) throw new NotSupportedException(Loc.Text("ReleaseResolver.NoRelease"));
+        if (string.IsNullOrWhiteSpace(entry.Version)) throw InvalidBuild();
+        if (tool.Id == "ffmpeg" && (entry.Prerelease || !Regex.IsMatch(entry.Version, @"^\d+\.\d+(?:\.\d+)?\z")))
             throw new InvalidDataException(Loc.Text("ReleaseResolver.UnstableRelease"));
-    }
+        if (!entry.Platforms.TryGetValue(_host.Rid, out var build)) throw InvalidBuild();
+        if (build is null) throw new NotSupportedException(tool.Id == "ffmpeg"
+            ? Loc.Format("ReleaseResolver.FfmpegBuildUnavailable", entry.Version)
+            : Loc.Text("ReleaseResolver.PlatformUnavailable"));
 
-    public static JsonElement SelectAsset(JsonElement release, string pattern)
-    {
-        var matches = release.GetProperty("assets").EnumerateArray().Where(a => Regex.IsMatch(a.GetProperty("name").GetString()!, pattern, RegexOptions.IgnoreCase)).ToArray();
-        if (matches.Length != 1) throw new NotSupportedException(Loc.Format("ReleaseResolver.AmbiguousBinary", matches.Length));
-        return matches[0];
-    }
-
-    private async Task<DownloadAsset> AssetAsync(JsonElement asset, JsonElement release, CancellationToken token)
-    {
-        var name = asset.GetProperty("name").GetString()!;
-        var digest = asset.TryGetProperty("digest", out var d) ? d.GetString() : null;
-        if (digest?.StartsWith("sha256:", StringComparison.Ordinal) == true)
-            return new(asset.GetProperty("browser_download_url").GetString()!, digest[7..], name);
-        var checksums = release.GetProperty("assets").EnumerateArray().Where(a => a.GetProperty("name").GetString()!.EndsWith("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (checksums.Length != 1) throw new InvalidDataException(Loc.Format("ReleaseResolver.NoChecksum", name));
-        var text = await client.TextAsync(checksums[0].GetProperty("browser_download_url").GetString()!, token);
-        var match = Regex.Match(text, $@"(?m)^([a-fA-F0-9]{{64}})\s+\*?{Regex.Escape(name)}\s*$");
-        if (!match.Success) throw new InvalidDataException(Loc.Format("ReleaseResolver.MissingChecksumEntry", name));
-        return new(asset.GetProperty("browser_download_url").GetString()!, match.Groups[1].Value, name);
-    }
-
-    private async Task<ToolRelease> FfmpegAsync(CancellationToken token)
-    {
-        var upstream = await client.TextAsync("https://ffmpeg.org/download.html", token);
-        var versions = Regex.Matches(upstream, @"ffmpeg-(\d+\.\d+(?:\.\d+)?)\.tar\.xz").Select(m => m.Groups[1].Value)
-            .Distinct().OrderByDescending(v => Version.Parse(v)).ToArray();
-        if (versions.Length == 0) throw new InvalidDataException(Loc.Text("ReleaseResolver.UnknownFfmpegVersion"));
-        var version = versions[0];
-        if (host.Os == "win")
+        var separateArchives = tool.Id == "ffmpeg" && _host.Os != "win";
+        var prefix = separateArchives ? "https://ffmpeg.martin-riedl.de/download/" :
+            $"https://github.com/{tool.Repository}/releases/download/";
+        DistributionClient.ValidateUrl(build.Source);
+        if (build.Assets.Length != (separateArchives ? 2 : 1)) throw InvalidBuild();
+        foreach (var asset in build.Assets)
         {
-            using var data = await client.JsonAsync("https://api.github.com/repos/GyanD/codexffmpeg/releases/latest", token);
-            var release = data.RootElement;
-            EnsureStable(release);
-            if (release.GetProperty("tag_name").GetString() != version) throw new NotSupportedException(Loc.Format("ReleaseResolver.FfmpegBuildUnavailable", version));
-            var asset = SelectAsset(release, $@"^ffmpeg-{Regex.Escape(version)}-full_build\.zip$");
-            return new(version, "https://github.com/GyanD/codexffmpeg", [await AssetAsync(asset, release, token)]);
+            if (asset is null || string.IsNullOrWhiteSpace(asset.FileName) || asset.FileName.IndexOfAny(['/', '\\', ':']) >= 0)
+                throw InvalidBuild();
+            var uri = DistributionClient.ValidateUrl(asset.Url);
+            if (!uri.AbsoluteUri.StartsWith(prefix, StringComparison.Ordinal) || uri.Segments[^1] != asset.FileName)
+                throw InvalidBuild();
+            DistributionClient.ValidateHash(asset);
         }
-        var html = await client.TextAsync("https://ffmpeg.martin-riedl.de/", token);
-        var os = host.Os == "osx" ? "macos" : "linux";
-        var arch = host.Architecture == "arm64" ? "arm64" : host.Architecture == "x64" ? "amd64" : throw new NotSupportedException(Loc.Text("ReleaseResolver.UnsupportedCpu"));
-        var assets = new List<DownloadAsset>();
-        foreach (var name in new[] { "ffmpeg", "ffprobe" })
-        {
-            var match = Regex.Match(html, $"href=\"(/download/{os}/{arch}/[0-9]+_{Regex.Escape(version)}/{name}\\.zip)\"");
-            if (!match.Success) throw new NotSupportedException(Loc.Format("ReleaseResolver.NoStableBuild", version));
-            var url = "https://ffmpeg.martin-riedl.de" + match.Groups[1].Value;
-            var checksum = await client.TextAsync(url + ".sha256", token);
-            var hash = Regex.Match(checksum, @"\b[a-fA-F0-9]{64}\b").Value;
-            if (hash.Length != 64) throw new InvalidDataException(Loc.Text("ReleaseResolver.InvalidChecksum"));
-            assets.Add(new(url, hash, name + ".zip"));
-        }
-        return new(version, "https://ffmpeg.martin-riedl.de/", assets.ToArray());
+        if (separateArchives && !build.Assets.Select(a => a.FileName).Order().SequenceEqual(["ffmpeg.zip", "ffprobe.zip"]))
+            throw InvalidBuild();
+        return new(entry.Version, build.Source, build.Assets, entry.Prerelease);
+
+        InvalidDataException InvalidBuild() => new(Loc.Format("ReleaseResolver.InvalidBuild", tool.Name, _host.Rid));
     }
 }

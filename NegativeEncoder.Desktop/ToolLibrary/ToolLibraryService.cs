@@ -9,7 +9,7 @@ public sealed class ToolLibraryService(LibraryPaths paths, HostPlatform host, Di
     public LibraryPaths Paths { get; } = paths;
     public HostPlatform Host { get; } = host;
     public RuntimeCatalog Catalog { get; } = RuntimeCatalog.Load();
-    public ReleaseResolver Releases { get; } = new(client, host);
+    public Task<ReleaseResolver> LoadReleasesAsync(CancellationToken token) => ReleaseResolver.LoadAsync(client, Host, token);
 
     private static readonly EnumerationOptions FilesOnly = new() { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
 

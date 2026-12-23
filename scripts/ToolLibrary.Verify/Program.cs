@@ -14,13 +14,16 @@ if (args[1] == "runtime") await service.InstallRuntimeAsync(args.Skip(2), Consol
 if (args[1] == "ffmpeg")
 {
     var tool = ToolDefinition.All.Single(t => t.Id == "ffmpeg");
-    var release = await service.Releases.ResolveAsync(tool, token);
+    var release = (await service.LoadReleasesAsync(token)).Resolve(tool);
     await service.InstallToolAsync(tool, release, Console.WriteLine, token);
 }
 if (args[1] == "releases")
+{
+    var releases = await service.LoadReleasesAsync(token);
     foreach (var tool in ToolDefinition.All.Where(t => t.Repository is not null))
-        try { Console.WriteLine(await service.Releases.ResolveAsync(tool, token)); }
+        try { Console.WriteLine(releases.Resolve(tool)); }
         catch (NotSupportedException ex) { Console.WriteLine(tool.Name + ": " + ex.Message); }
+}
 foreach (var tool in ToolDefinition.All)
     Console.WriteLine($"{tool.Name}: {await service.ProbeAsync(tool, token)}");
 var capabilities = await service.ProbeVsAsync(token);

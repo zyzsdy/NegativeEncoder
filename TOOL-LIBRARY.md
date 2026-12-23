@@ -18,7 +18,8 @@
 硬件检测是建议，不是安装门槛。缺少适配 OS、CPU 架构、最低系统版本或 ABI 的
 二进制发行包时禁用安装。无法检测和未检测到硬件是不同状态。
 
-FFmpeg 和硬件编码器追踪最新稳定发行，排除预发布、源码和 AviUtl 插件。
+FFmpeg 只追踪官方最新稳定版。硬件编码器按 GitHub 的发布顺序选择首个非草稿版本，
+包括预发布版，界面会标明预发布状态。两者均排除源码和 AviUtl 插件。
 Python 是 VapourSynth 的依赖，分行展示、联动管理。推荐 VS 插件使用固定兼容组合，
 不跟随上游最新版自动变化。手工插件不升级、不覆盖、不删除。
 
@@ -26,16 +27,40 @@ Python 是 VapourSynth 的依赖，分行展示、联动管理。推荐 VS 插�
 详细诊断对用户可见。系统驱动、系统框架、C/C++ 运行库是运行前提，不由管理器安装。
 不源码编译。macOS 首套推荐 VS 组合以 15+ 为目标。
 
-## 发行来源核对（2026-11-18）
+## 工具版本清单
+
+打开工具库或手动刷新时，客户端只请求一次 [tools.json](https://raw.githubusercontent.com/zyzsdy/NegativeEncoder/updates/tools.json)。
+清单按工具和平台列出版本、预发布标记、来源、下载地址、文件名及 SHA-256。
+安装时直接下载上游发行包并核对摘要。固定版本的 havsfunc、mvsfunc、adjust 使用
+`codeload.github.com` 的 `legacy.zip` 直链，保留压缩包和内部文件两层校验。
+
+[Publish tool catalog](.github/workflows/tool-catalog.yml) 每天在 UTC 00:17、06:17、12:17、18:17
+启动，使用 Actions 内置的 `GITHUB_TOKEN` 查询 GitHub 发行信息。工作流、生成脚本或其测试
+进入 `main` 时也会触发，可在 Actions 页面手动运行。首次成功时创建独立的 `updates` 分支，
+后续只向该分支提交 `tools.json`。工作流需要对该分支有写入权限。
+
+生成器用 `null` 标记尚未发布的工具或缺少构建的平台，不会选用更早的版本。
+请求失败、发行包匹配不唯一或缺少可靠校验值时，工作流失败，上一份清单保持不变。
+客户端拒绝超过 24 小时或比本机时间超前 1 小时以上的清单。遇到时间错误时，
+先核对系统时钟，再检查最近的工作流运行记录。清单检查失败不影响已安装的工具。
+
+在仓库根目录可运行以下命令验证生成器。第二条会访问上游，未设置 `GITHUB_TOKEN` 时使用匿名请求。
+
+```sh
+python3 -m unittest discover -s scripts -p test_tool_catalog.py
+python3 scripts/generate_tool_catalog.py
+```
+
+## 发行来源
 
 | 组件 | 来源及资源规则 | 限制 |
 |---|---|---|
 | FFmpeg Windows x64 | GyanD/codexffmpeg，数字稳定 tag 的 full_build.zip | 与 FFmpeg 官方最新稳定版本核对，不选 nightly |
 | FFmpeg macOS/Linux x64、ARM64 | Martin Riedl 的 release ZIP 和 SHA256 | 选择 release，不选 snapshot；保留独立 ffmpeg/ffprobe |
-| NVEnc | rigaya/NVEnc，NVEncC_*_x64.7z；Linux amd64.deb | 当前稳定版 9.41；Linux 包可能还需要发行版原生库 |
-| QSVEnc | rigaya/QSVEnc，QSVEncC_*_x64.7z；Linux amd64.deb | 当前稳定版 8.38 |
-| VCEEnc | rigaya/VCEEnc，VCEEncC_*_x64.7z；Linux amd64.deb | 当前稳定版 9.23 |
-| VTEnc | zyzsdy/VTEnc，vtenc-*-macos-arm64.zip | 核对时尚无稳定 Release（预发布不自动安装）；保留解析器，界面如实禁用 |
+| NVEnc | rigaya/NVEnc，`NVEncC_*_x64.7z`、Linux amd64.deb | Windows/Linux x64，Linux 包可能还需要发行版原生库 |
+| QSVEnc | rigaya/QSVEnc，`QSVEncC_*_x64.7z`、Linux amd64.deb | Windows/Linux x64 |
+| VCEEnc | rigaya/VCEEnc，`VCEEncC_*_x64.7z`、Linux amd64.deb | Windows/Linux x64 |
+| VTEnc | zyzsdy/VTEnc，`vtenc-*-macos-arm64.zip` | macOS ARM64 |
 | Python | astral-sh/python-build-standalone，CPython 3.13 普通 GIL install_only_stripped | 按平台锁定 URL 和 SHA256，不使用宿主 Python |
 | VapourSynth | PyPI 官方 VapourSynth wheel | 固定兼容版本，检查 Python ABI 和系统最低版本 |
 | VS 插件 | 上游 PyPI wheel、VSRepo 记录的上游/社区构建 | 锁定版本及 SHA256，逐功能执行 smoke probe |

@@ -567,7 +567,7 @@
       "assets": [
         {
           "platform": "win-x64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/havsfunc/zipball/r33",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/havsfunc/legacy.zip/r33",
           "sha256": "fb1640ba1bffeb62cadb5f0a1ea581364cb3c8f57fb6f9e2e557d85a613e2bb4",
           "fileName": "havsfunc.zip",
           "files": {
@@ -579,7 +579,7 @@
         },
         {
           "platform": "osx-x64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/havsfunc/zipball/r33",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/havsfunc/legacy.zip/r33",
           "sha256": "fb1640ba1bffeb62cadb5f0a1ea581364cb3c8f57fb6f9e2e557d85a613e2bb4",
           "fileName": "havsfunc.zip",
           "files": {
@@ -591,7 +591,7 @@
         },
         {
           "platform": "osx-arm64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/havsfunc/zipball/r33",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/havsfunc/legacy.zip/r33",
           "sha256": "fb1640ba1bffeb62cadb5f0a1ea581364cb3c8f57fb6f9e2e557d85a613e2bb4",
           "fileName": "havsfunc.zip",
           "files": {
@@ -603,7 +603,7 @@
         },
         {
           "platform": "linux-x64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/havsfunc/zipball/r33",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/havsfunc/legacy.zip/r33",
           "sha256": "fb1640ba1bffeb62cadb5f0a1ea581364cb3c8f57fb6f9e2e557d85a613e2bb4",
           "fileName": "havsfunc.zip",
           "files": {
@@ -615,7 +615,7 @@
         },
         {
           "platform": "linux-arm64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/havsfunc/zipball/r33",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/havsfunc/legacy.zip/r33",
           "sha256": "fb1640ba1bffeb62cadb5f0a1ea581364cb3c8f57fb6f9e2e557d85a613e2bb4",
           "fileName": "havsfunc.zip",
           "files": {
@@ -649,7 +649,7 @@
       "assets": [
         {
           "platform": "win-x64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/mvsfunc/zipball/865c7486ca860d323754ec4774bc4cca540a7076",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/mvsfunc/legacy.zip/865c7486ca860d323754ec4774bc4cca540a7076",
           "sha256": "33cba456c2be85460c6efda293d90111b959f4c7d8644de90a68d44bfa2a61a4",
           "fileName": "mvsfunc.zip",
           "files": {
@@ -667,7 +667,7 @@
         },
         {
           "platform": "osx-x64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/mvsfunc/zipball/865c7486ca860d323754ec4774bc4cca540a7076",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/mvsfunc/legacy.zip/865c7486ca860d323754ec4774bc4cca540a7076",
           "sha256": "33cba456c2be85460c6efda293d90111b959f4c7d8644de90a68d44bfa2a61a4",
           "fileName": "mvsfunc.zip",
           "files": {
@@ -685,7 +685,7 @@
         },
         {
           "platform": "osx-arm64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/mvsfunc/zipball/865c7486ca860d323754ec4774bc4cca540a7076",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/mvsfunc/legacy.zip/865c7486ca860d323754ec4774bc4cca540a7076",
           "sha256": "33cba456c2be85460c6efda293d90111b959f4c7d8644de90a68d44bfa2a61a4",
           "fileName": "mvsfunc.zip",
           "files": {
@@ -703,7 +703,7 @@
         },
         {
           "platform": "linux-x64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/mvsfunc/zipball/865c7486ca860d323754ec4774bc4cca540a7076",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/mvsfunc/legacy.zip/865c7486ca860d323754ec4774bc4cca540a7076",
           "sha256": "33cba456c2be85460c6efda293d90111b959f4c7d8644de90a68d44bfa2a61a4",
           "fileName": "mvsfunc.zip",
           "files": {
@@ -721,7 +721,7 @@
         },
         {
           "platform": "linux-arm64",
-          "url": "https://api.github.com/repos/HomeOfVapourSynthEvolution/mvsfunc/zipball/865c7486ca860d323754ec4774bc4cca540a7076",
+          "url": "https://codeload.github.com/HomeOfVapourSynthEvolution/mvsfunc/legacy.zip/865c7486ca860d323754ec4774bc4cca540a7076",
           "sha256": "33cba456c2be85460c6efda293d90111b959f4c7d8644de90a68d44bfa2a61a4",
           "fileName": "mvsfunc.zip",
           "files": {
@@ -748,7 +748,7 @@
       "assets": [
         {
           "platform": "win-x64",
-          "url": "https://api.github.com/repos/dubhatervapoursynth/vapoursynth-adjust/zipball/a3af7cb57cb37747b0667346375536e65b1fed17",
+          "url": "https://codeload.github.com/dubhatervapoursynth/vapoursynth-adjust/legacy.zip/a3af7cb57cb37747b0667346375536e65b1fed17",
           "sha256": "cb9e55b6e129f364ccc37619f16e1cb908c1a6dbef7ade8cfcf3d321e144dd0f",
           "fileName": "adjust.zip",
           "files": {
@@ -760,7 +760,7 @@
         },
         {
           "platform": "osx-x64",
-          "url": "https://api.github.com/repos/dubhatervapoursynth/vapoursynth-adjust/zipball/a3af7cb57cb37747b0667346375536e65b1fed17",
+          "url": "https://codeload.github.com/dubhatervapoursynth/vapoursynth-adjust/legacy.zip/a3af7cb57cb37747b0667346375536e65b1fed17",
           "sha256": "cb9e55b6e129f364ccc37619f16e1cb908c1a6dbef7ade8cfcf3d321e144dd0f",
           "fileName": "adjust.zip",
           "files": {
@@ -772,7 +772,7 @@
         },
         {
           "platform": "osx-arm64",
-          "url": "https://api.github.com/repos/dubhatervapoursynth/vapoursynth-adjust/zipball/a3af7cb57cb37747b0667346375536e65b1fed17",
+          "url": "https://codeload.github.com/dubhatervapoursynth/vapoursynth-adjust/legacy.zip/a3af7cb57cb37747b0667346375536e65b1fed17",
           "sha256": "cb9e55b6e129f364ccc37619f16e1cb908c1a6dbef7ade8cfcf3d321e144dd0f",
           "fileName": "adjust.zip",
           "files": {
@@ -784,7 +784,7 @@
         },
         {
           "platform": "linux-x64",
-          "url": "https://api.github.com/repos/dubhatervapoursynth/vapoursynth-adjust/zipball/a3af7cb57cb37747b0667346375536e65b1fed17",
+          "url": "https://codeload.github.com/dubhatervapoursynth/vapoursynth-adjust/legacy.zip/a3af7cb57cb37747b0667346375536e65b1fed17",
           "sha256": "cb9e55b6e129f364ccc37619f16e1cb908c1a6dbef7ade8cfcf3d321e144dd0f",
           "fileName": "adjust.zip",
           "files": {
@@ -796,7 +796,7 @@
         },
         {
           "platform": "linux-arm64",
-          "url": "https://api.github.com/repos/dubhatervapoursynth/vapoursynth-adjust/zipball/a3af7cb57cb37747b0667346375536e65b1fed17",
+          "url": "https://codeload.github.com/dubhatervapoursynth/vapoursynth-adjust/legacy.zip/a3af7cb57cb37747b0667346375536e65b1fed17",
           "sha256": "cb9e55b6e129f364ccc37619f16e1cb908c1a6dbef7ade8cfcf3d321e144dd0f",
           "fileName": "adjust.zip",
           "files": {

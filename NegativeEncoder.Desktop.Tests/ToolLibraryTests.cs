@@ -391,12 +391,16 @@ public sealed class ToolLibraryTests : IDisposable
     }
 
     [Fact]
-    public void StableReleaseSelectionRejectsNightlyAndAmbiguousAssets()
+    public void PinnedScriptsUseDirectArchivesAndApiUrlsAreRejected()
     {
-        using var release = JsonDocument.Parse("""{"draft":false,"prerelease":true,"assets":[{"name":"NVEncC_9.41_x64.7z"},{"name":"NVEncC_9.41_x86.7z"}]}""");
-        Assert.Throws<InvalidDataException>(() => ReleaseResolver.EnsureStable(release.RootElement));
-        Assert.Equal("NVEncC_9.41_x64.7z", ReleaseResolver.SelectAsset(release.RootElement, "_x64\\.7z$").GetProperty("name").GetString());
-        Assert.Throws<NotSupportedException>(() => ReleaseResolver.SelectAsset(release.RootElement, "\\.7z$"));
+        var packages = RuntimeCatalog.Load().Packages.Where(p => p.Id is "havsfunc" or "mvsfunc" or "adjust").ToArray();
+        Assert.Equal(3, packages.Length);
+        foreach (var asset in packages.SelectMany(p => p.Assets))
+        {
+            Assert.StartsWith("https://codeload.github.com/", asset.Url);
+            Assert.Contains("/legacy.zip/", asset.Url);
+        }
+        Assert.Throws<InvalidDataException>(() => DistributionClient.ValidateUrl("https://api.github.com/repos/owner/repo/zipball/tag"));
         Assert.Throws<InvalidDataException>(() => DistributionClient.ValidateUrl("https://example.com/tool.zip"));
     }
 
@@ -586,8 +590,7 @@ public sealed class ToolLibraryTests : IDisposable
         var settingsFile = Path.Combine(_root, "network.json");
         File.WriteAllText(settingsFile, """{"proxyAddress":"http://localhost:7890"}""");
         var settings = new AppSettings(settingsFile);
-        var response = """{"draft":false,"prerelease":false,"tag_name":"v999.0.0"}"""u8.ToArray();
-        var client = new DistributionClient(new ResponseHandler(response), settings);
+        var client = new DistributionClient(new ResponseHandler([], new Uri(AppRelease.ReleasesUrl + "tag/v999.0.0")), settings);
         var runner = new FakeRunner(false);
         var model = new ToolLibraryViewModel(new(Paths(), Mac, client, runner), runner);
         var owner = new MainWindow(false, distributionClient: client);
@@ -1066,11 +1069,12 @@ public sealed class ToolLibraryTests : IDisposable
             }
         return buffer.ToArray();
     }
-    private sealed class ResponseHandler(byte[] bytes) : HttpMessageHandler
+    private sealed class ResponseHandler(byte[] bytes, Uri? redirect = null) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (redirect is not null) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Found) { Headers = { Location = redirect } });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) });
         }
     }

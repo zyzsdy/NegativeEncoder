@@ -1,0 +1,44 @@
+name: Publish tool catalog
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/tool-catalog.yml
+      - scripts/generate_tool_catalog.py
+      - scripts/test_tool_catalog.py
+
+permissions:
+  contents: write
+
+concurrency: tool-catalog
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test release selection
+        run: python3 -m unittest discover -s scripts -p test_tool_catalog.py
+      - name: Resolve releases and checksums
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/generate_tool_catalog.py > "$RUNNER_TEMP/tools.json"
+      - name: Publish tools.json to the updates branch
+        shell: bash
+        run: |
+          branch=$(git ls-remote --heads origin refs/heads/updates)
+          if [[ -n "$branch" ]]; then
+            git fetch --depth=1 origin refs/heads/updates
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan updates
+          fi
+          mv "$RUNNER_TEMP/tools.json" tools.json
+          git add -- tools.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'chore: 刷新工具库版本清单'
+          git push origin HEAD:refs/heads/updates

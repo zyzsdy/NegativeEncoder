@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace NegativeEncoder.Desktop.ToolLibrary;
@@ -10,7 +9,7 @@ public sealed class DistributionClient : IDisposable
 {
     private readonly HttpMessageHandler? _handler;
     public AppSettings Settings { get; }
-    private static readonly string[] Hosts = ["api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "codeload.github.com", "raw.githubusercontent.com", "pypi.org", "files.pythonhosted.org", "ffmpeg.org", "ffmpeg.martin-riedl.de"];
+    private static readonly string[] Hosts = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "codeload.github.com", "raw.githubusercontent.com", "pypi.org", "files.pythonhosted.org", "ffmpeg.martin-riedl.de"];
     public DistributionClient(HttpMessageHandler? handler = null, AppSettings? settings = null)
     {
         _handler = handler;
@@ -27,31 +26,41 @@ public sealed class DistributionClient : IDisposable
         return http;
     }
 
-    public static void ValidateUrl(string url)
+    public static Uri ValidateUrl(string url)
     {
         var uri = new Uri(url);
         if (uri.Scheme != "https" || !Hosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase) || !string.IsNullOrEmpty(uri.UserInfo))
             throw new InvalidDataException(Loc.Format("DistributionClient.InvalidHost", uri.Host));
+        return uri;
     }
 
-    private static async Task<HttpResponseMessage> GetAsync(HttpClient http, string url, CancellationToken token)
+    internal static void ValidateHash(DownloadAsset asset)
+    {
+        if (!Regex.IsMatch(asset.Sha256, @"^[a-fA-F0-9]{64}\z"))
+            throw new InvalidDataException(Loc.Format("DistributionClient.MissingHash", asset.FileName));
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(HttpClient http, string url, CancellationToken token, bool followRedirects = true)
     {
         for (var redirect = 0; redirect < 8; redirect++)
         {
-            ValidateUrl(url);
-            var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
-            if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
+            var source = ValidateUrl(url);
+            var response = await http.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, token);
+            if ((int)response.StatusCode is >= 300 and < 400)
             {
-                url = new Uri(new Uri(url), location).AbsoluteUri;
-                response.Dispose();
-                continue;
+                if (!followRedirects) return response;
+                if (response.Headers.Location is { } location)
+                {
+                    response.Dispose();
+                    url = new Uri(source, location).AbsoluteUri;
+                    continue;
+                }
             }
             if (!response.IsSuccessStatusCode)
             {
                 var status = response.StatusCode;
                 response.Dispose();
-                var hint = status == HttpStatusCode.Forbidden ? Loc.Text("DistributionClient.RateLimit") : "";
-                throw new HttpRequestException(Loc.Format("DistributionClient.RequestFailed", url, (int)status, hint), null, status);
+                throw new HttpRequestException(Loc.Format("DistributionClient.RequestFailed", url, (int)status), null, status);
             }
             return response;
         }
@@ -67,7 +76,16 @@ public sealed class DistributionClient : IDisposable
         return await response.Content.ReadAsStringAsync(timeout.Token);
     }
 
-    public async Task<JsonDocument> JsonAsync(string url, CancellationToken token) => JsonDocument.Parse(await TextAsync(url, token));
+    public async Task<Uri> RedirectAsync(string url, CancellationToken token)
+    {
+        using var http = CreateClient();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(35));
+        using var response = await GetAsync(http, url, timeout.Token, followRedirects: false);
+        if (response.StatusCode != HttpStatusCode.Found || response.Headers.Location is not { } location)
+            throw new InvalidDataException(Loc.Format("DistributionClient.ExpectedRedirect", url, (int)response.StatusCode));
+        return ValidateUrl(new Uri(new Uri(url), location).AbsoluteUri);
+    }
 
     public async Task DownloadAsync(DownloadAsset asset, string target, Action<string> progress, CancellationToken token)
     {
@@ -75,7 +93,7 @@ public sealed class DistributionClient : IDisposable
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(20));
         token = timeout.Token;
-        if (!Regex.IsMatch(asset.Sha256, "^[a-fA-F0-9]{64}$")) throw new InvalidDataException(Loc.Format("DistributionClient.MissingHash", asset.FileName));
+        ValidateHash(asset);
         using var response = await GetAsync(http, asset.Url, token);
         await using var input = await response.Content.ReadAsStreamAsync(token);
         await using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true);

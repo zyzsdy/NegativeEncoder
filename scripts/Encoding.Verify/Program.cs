@@ -23,12 +23,18 @@ var encoders = selected is null ? Array.Empty<Encoder>() : new[] { selected.Valu
 if (args.Contains("--all-encoders") && service.Host.Os == "win")
     encoders = new[] { hardware.Vendors.Contains("NVIDIA") ? (Encoder?)Encoder.NVENC : null, hardware.Vendors.Contains("Intel") ? (Encoder?)Encoder.QSV : null, hardware.Vendors.Contains("AMD") ? (Encoder?)Encoder.VCE : null }.OfType<Encoder>().ToArray();
 if (args.Contains("--install-encoder"))
+{
+    ReleaseResolver? releases = null;
     foreach (var encoder in encoders)
     {
         var tool = ToolDefinition.All.Single(t => t.Id == EncoderCapabilities.ToolId(encoder));
         if (service.FindExecutable(tool) is null)
-            await service.InstallToolAsync(tool, await service.Releases.ResolveAsync(tool, token), Console.WriteLine, token, downloadProgress: _ => { });
+        {
+            releases ??= await service.LoadReleasesAsync(token);
+            await service.InstallToolAsync(tool, releases.Resolve(tool), Console.WriteLine, token, downloadProgress: _ => { });
+        }
     }
+}
 var ffmpeg = service.FindExecutable(ToolDefinition.All.Single(t => t.Id == "ffmpeg")) ?? throw new FileNotFoundException("Install ffmpeg in verification Libs first.");
 var input = Path.Combine(output, "输入 视频.mp4");
 (await runner.RunAsync(ffmpeg, ["-nostdin", "-n", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-t", "1", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv", "-c:a", "aac", input], token)).EnsureSuccess("fixture");

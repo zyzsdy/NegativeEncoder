@@ -150,16 +150,38 @@ public sealed class ToolLibraryViewModel : ObservableObject
 
     private async Task RefreshReleasesAsync(CancellationToken token)
     {
+        var supported = new List<(ToolDefinition Definition, ToolRowViewModel Row)>();
         foreach (var definition in ToolDefinition.All.Where(t => t.Repository is not null))
         {
             var row = Tools.Single(r => r.Id == definition.Id);
             row.Release = null;
             row.CanInstall = false;
             if (ReleaseResolver.Unsupported(definition, Service.Host) is { } unsupported) { row.State = unsupported; row.Target = Loc.Text("ToolLibrary.NoMatchingRelease"); continue; }
-            Status = definition.Id == "ffmpeg" ? Loc.Format("ToolLibrary.CheckStable", definition.Name) : Loc.Format("ToolLibrary.CheckRelease", definition.Name);
+            row.Target = Loc.Text("ToolLibrary.Unchecked");
+            supported.Add((definition, row));
+        }
+        if (supported.Count == 0) return;
+        Status = Loc.Text("ToolLibrary.CheckCatalog");
+        ReleaseResolver releases;
+        try { releases = await Service.LoadReleasesAsync(token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            _hasErrors = true;
+            Append(ex.ToString());
+            foreach (var (_, row) in supported)
+            {
+                row.Target = Loc.Text("ToolLibrary.CheckFailed");
+                row.State = ex.Message;
+            }
+            return;
+        }
+        foreach (var (definition, row) in supported)
+        {
+            token.ThrowIfCancellationRequested();
             try
             {
-                var release = await Service.Releases.ResolveAsync(definition, token);
+                var release = releases.Resolve(definition);
                 row.Release = release;
                 row.Target = release.Version;
                 row.CanInstall = true;
@@ -167,9 +189,8 @@ public sealed class ToolLibraryViewModel : ObservableObject
                 row.Source = (row.Source.Length == 0 ? "" : row.Source + "\n") + release.Source;
                 if (row.Current == row.Target) { row.Action = Loc.Text("ToolLibrary.Latest"); row.CanInstall = false; }
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-            catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
-            { row.Target = Loc.Text("ToolLibrary.NoRelease"); row.State = Loc.Text("ToolLibrary.UnavailableRelease"); Append(ex.Message); }
+            catch (NotSupportedException ex)
+            { row.Target = Loc.Text("ToolLibrary.NoRelease"); row.State = ex.Message; Append(Loc.Format("Common.Diagnostic", definition.Name, ex.Message)); }
             catch (Exception ex) { _hasErrors = true; row.Target = Loc.Text("ToolLibrary.CheckFailed"); row.State = ex.Message; Append(ex.ToString()); }
         }
     }

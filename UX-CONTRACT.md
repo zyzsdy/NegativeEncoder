@@ -106,8 +106,10 @@ Saving validates language, concurrency and proxy together.
 HTTP/SOCKS5 addresses persist in the existing application settings file. Blank restores system
 network defaults. Validation keeps the draft and focuses the field with an inline error.
 Subsequent release checks and tool downloads share the saved proxy, including redirects.
-Settings and Help check the latest GitHub release on demand. Help links to the release tag
-if its version is newer than the installed version.
+Settings and Help read the latest stable tag from the GitHub release redirect on demand.
+Help links to the release tag if its version is newer than the installed version.
+Each online tool refresh uses one shared snapshot of `updates/tools.json`. A failed or stale
+catalog check clears the affected install offers and reports the error in rows and the log.
 All installs use a new generation and commit only after verification; cancellation,
 checksum errors and failed probes preserve the active manifest. User-added plugins are
 never automatically upgraded/deleted; file conflicts abort with details. Active operations

@@ -37,22 +37,60 @@ public sealed class AppUpdateTests
         await updates.CheckAsync(CancellationToken.None);
         Assert.False(updates.CanCheck);
         Assert.Equal(1, handler.Requests);
-        handler.Respond(HttpStatusCode.OK, """{"tag_name":"v999.0.0","draft":false,"prerelease":false}""");
+        handler.Respond(HttpStatusCode.Found, "https://github.com/zyzsdy/NegativeEncoder/releases/tag/v999.0.0");
         await pending;
         Assert.True(updates.CanCheck);
         Assert.Equal("v999.0.0", updates.Available?.Tag);
 
         pending = updates.CheckAsync(CancellationToken.None);
-        handler.Respond(HttpStatusCode.Forbidden, "");
+        handler.Respond(HttpStatusCode.Forbidden);
         await pending;
         Assert.Contains("403", updates.Status);
+        Assert.DoesNotContain("API", updates.Status);
         Assert.Equal("v999.0.0", updates.Available?.Tag);
 
         pending = updates.CheckAsync(CancellationToken.None);
-        handler.Respond(HttpStatusCode.OK, """{"tag_name":"v5.2.2.0","draft":false,"prerelease":false}""");
+        handler.Respond(HttpStatusCode.Found, "/zyzsdy/NegativeEncoder/releases/tag/v5.2.2.0");
         await pending;
         Assert.Null(updates.Available);
         Assert.Contains("未发现更新", updates.Status);
+        Assert.Equal(3, handler.Requests);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, null)]
+    [InlineData(HttpStatusCode.Found, null)]
+    [InlineData(HttpStatusCode.Found, "https://example.com/zyzsdy/NegativeEncoder/releases/tag/v999.0.0")]
+    [InlineData(HttpStatusCode.Found, "https://github.com/another/repo/releases/tag/v999.0.0")]
+    [InlineData(HttpStatusCode.Found, "/zyzsdy/NegativeEncoder/releases/tag/")]
+    [InlineData(HttpStatusCode.Found, "/zyzsdy/NegativeEncoder/releases/tag/v999.0.0-rc.1")]
+    [InlineData(HttpStatusCode.Found, "/zyzsdy/NegativeEncoder/releases/tag/v999.0.0/other")]
+    [InlineData(HttpStatusCode.Found, "/zyzsdy/NegativeEncoder/releases/tag/v999.0.0%2Fother")]
+    public async Task UnexpectedLatestResponseFailsWithoutFollowingRedirects(HttpStatusCode status, string? location)
+    {
+        var handler = new ReleaseHandler();
+        using var client = new DistributionClient(handler);
+        var updates = new AppUpdateViewModel(client);
+        var pending = updates.CheckAsync(default);
+        handler.Respond(status, location);
+        await pending;
+        Assert.Equal(1, handler.Requests);
+        Assert.Null(updates.Available);
+        Assert.Contains("检查更新失败", updates.Status);
+    }
+
+    [Fact]
+    public async Task CancelledRedirectReenablesCheck()
+    {
+        var handler = new ReleaseHandler();
+        using var client = new DistributionClient(handler);
+        using var cancellation = new CancellationTokenSource();
+        var updates = new AppUpdateViewModel(client);
+        var pending = updates.CheckAsync(cancellation.Token);
+        cancellation.Cancel();
+        await pending;
+        Assert.True(updates.CanCheck);
+        Assert.Equal(Loc.Text("AppUpdate.Cancelled"), updates.Status);
     }
 
     private sealed class ReleaseHandler : HttpMessageHandler
@@ -62,12 +100,15 @@ public sealed class AppUpdateTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
-            Assert.Equal("https://api.github.com/repos/zyzsdy/NegativeEncoder/releases/latest", request.RequestUri?.AbsoluteUri);
+            Assert.Equal("https://github.com/zyzsdy/NegativeEncoder/releases/latest", request.RequestUri?.AbsoluteUri);
             Requests++;
             _response = new(TaskCreationOptions.RunContinuationsAsynchronously);
             return _response.Task.WaitAsync(token);
         }
-        public void Respond(HttpStatusCode status, string body) =>
-            _response.SetResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
+        public void Respond(HttpStatusCode status, string? location = null) =>
+            _response.SetResult(new HttpResponseMessage(status)
+            {
+                Headers = { Location = location is null ? null : new Uri(location, UriKind.RelativeOrAbsolute) }
+            });
     }
 }
