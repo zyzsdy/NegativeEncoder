@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-23T09:42:39+00:00",
+  "tools": {
+    "ffmpeg": {
+      "version": "9.1",
+      "prerelease": false,
+      "platforms": {
+        "win-x64": {
+          "source": "https://github.com/GyanD/codexffmpeg/releases/tag/9.1",
+          "assets": [
+            {
+              "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build.zip",
+              "fileName": "ffmpeg-9.1-full_build.zip",
+              "sha256": "f9a83be8f97b8989a223a15e4af234accd0842bacf7c126af5a3aae759785e48"
+            }
+          ]
+        },
+        "osx-arm64": {
+          "source": "https://ffmpeg.martin-riedl.de/",
+          "assets": [
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip",
+              "fileName": "ffmpeg.zip",
+              "sha256": "1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1"
+            },
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip",
+              "fileName": "ffprobe.zip",
+              "sha256": "6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd"
+            }
+          ]
+        },
+        "osx-x64": {
+          "source": "https://ffmpeg.martin-riedl.de/",
+          "assets": [
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffmpeg.zip",
+              "fileName": "ffmpeg.zip",
+              "sha256": "35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e"
+            },
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffprobe.zip",
+              "fileName": "ffprobe.zip",
+              "sha256": "41ca7b7cba7992e33f1da3f1bf54db8ec103a4d387b1bfac3162062e8b1074ad"
+            }
+          ]
+        },
+        "linux-arm64": {
+          "source": "https://ffmpeg.martin-riedl.de/",
+          "assets": [
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/linux/arm64/1795204341_9.1/ffmpeg.zip",
+              "fileName": "ffmpeg.zip",
+              "sha256": "e42242dd20b01cf9fe6cff1902b6e5e72be07c2b551d95abc8f332cdb0ff7d86"
+            },
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/linux/arm64/1795204341_9.1/ffprobe.zip",
+              "fileName": "ffprobe.zip",
+              "sha256": "a1561aa2136bce9f51dac9b13be4480466a3031f82907d551619dcdc3b867ccc"
+            }
+          ]
+        },
+        "linux-x64": {
+          "source": "https://ffmpeg.martin-riedl.de/",
+          "assets": [
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/linux/amd64/1795205506_9.1/ffmpeg.zip",
+              "fileName": "ffmpeg.zip",
+              "sha256": "707d4fa675932cc310e39e1506ac9224049786119689e345fed1c453a8a0896e"
+            },
+            {
+              "url": "https://ffmpeg.martin-riedl.de/download/linux/amd64/1795205506_9.1/ffprobe.zip",
+              "fileName": "ffprobe.zip",
+              "sha256": "5e4c53c9c86d6371027efa83d62c2cea00e02ded0234d8cc952d06c9259e4b33"
+            }
+          ]
+        }
+      }
+    },
+    "nvenc": {
+      "version": "9.44",
+      "prerelease": false,
+      "platforms": {
+        "win-x64": {
+          "source": "https://github.com/rigaya/NVEnc/releases/tag/9.44",
+          "assets": [
+            {
+              "url": "https://github.com/rigaya/NVEnc/releases/download/9.44/NVEncC_9.44_x64.7z",
+              "fileName": "NVEncC_9.44_x64.7z",
+              "sha256": "c0624adae3e66229cc661ec3f8a6d381bf20b50e55aae41c616e596081792be2"
+            }
+          ]
+        },
+        "linux-x64": {
+          "source": "https://github.com/rigaya/NVEnc/releases/tag/9.44",
+          "assets": [
+            {
+              "url": "https://github.com/rigaya/NVEnc/releases/download/9.44/nvencc_9.44_amd64.deb",
+              "fileName": "nvencc_9.44_amd64.deb",
+              "sha256": "a658e4ae60535b6d8cc1e430dd77f00e8ee071f72a13afc7b6c9f1fd6113ef2c"
+            }
+          ]
+        }
+      }
+    },
+    "qsvenc": {
+      "version": "8.40",
+      "prerelease": false,
+      "platforms": {
+        "win-x64": {
+          "source": "https://github.com/rigaya/QSVEnc/releases/tag/8.40",
+          "assets": [
+            {
+              "url": "https://github.com/rigaya/QSVEnc/releases/download/8.40/QSVEncC_8.40_x64.7z",
+              "fileName": "QSVEncC_8.40_x64.7z",
+              "sha256": "4208557a8ca871fb62a80b8c0a837e492dcc9100ae506ceac948a796106470bd"
+            }
+          ]
+        },
+        "linux-x64": {
+          "source": "https://github.com/rigaya/QSVEnc/releases/tag/8.40",
+          "assets": [
+            {
+              "url": "https://github.com/rigaya/QSVEnc/releases/download/8.40/qsvencc_8.40_amd64.deb",
+              "fileName": "qsvencc_8.40_amd64.deb",
+              "sha256": "c19b432a387c984745d7b300f59e8a04869715539a47b1313c60a4fd4a9aea90"
+            }
+          ]
+        }
+      }
+    },
+    "vceenc": {
+      "version": "9.25",
+      "prerelease": false,
+      "platforms": {
+        "win-x64": {
+          "source": "https://github.com/rigaya/VCEEnc/releases/tag/9.25",
+          "assets": [
+            {
+              "url": "https://github.com/rigaya/VCEEnc/releases/download/9.25/VCEEncC_9.25_x64.7z",
+              "fileName": "VCEEncC_9.25_x64.7z",
+              "sha256": "a70054061ddf3c1e86d59851f3e965199a85adee96443f5f78fef8e3750bc1ef"
+            }
+          ]
+        },
+        "linux-x64": {
+          "source": "https://github.com/rigaya/VCEEnc/releases/tag/9.25",
+          "assets": [
+            {
+              "url": "https://github.com/rigaya/VCEEnc/releases/download/9.25/vceencc_9.25_amd64.deb",
+              "fileName": "vceencc_9.25_amd64.deb",
+              "sha256": "5716a0d0c89ca1726a4cf8df69ee0f5176847d28cd63c21f13a199d9dece61c8"
+            }
+          ]
+        }
+      }
+    },
+    "vtenc": {
+      "version": "0.1.2",
+      "prerelease": false,
+      "platforms": {
+        "osx-arm64": {
+          "source": "https://github.com/zyzsdy/VTEnc/releases/tag/v0.1.2",
+          "assets": [
+            {
+              "url": "https://github.com/zyzsdy/VTEnc/releases/download/v0.1.2/vtenc-0.1.2-macos-arm64.zip",
+              "fileName": "vtenc-0.1.2-macos-arm64.zip",
+              "sha256": "fb4d7cadf1af91dbf06d91986f6a6050b408684d1a10b9449d0384517b4f07f9"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
