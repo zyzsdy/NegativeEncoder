@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T22:49:40+00:00",
+  "generatedAt": "2026-12-25T05:54:35+00:00",
   "tools": {
     "ffmpeg": {
       "version": "9.1",
@@ -105,26 +105,26 @@
       }
     },
     "qsvenc": {
-      "version": "8.40",
+      "version": "8.41",
       "prerelease": false,
       "platforms": {
         "win-x64": {
-          "source": "https://github.com/rigaya/QSVEnc/releases/tag/8.40",
+          "source": "https://github.com/rigaya/QSVEnc/releases/tag/8.41",
           "assets": [
             {
-              "url": "https://github.com/rigaya/QSVEnc/releases/download/8.40/QSVEncC_8.40_x64.7z",
-              "fileName": "QSVEncC_8.40_x64.7z",
-              "sha256": "4208557a8ca871fb62a80b8c0a837e492dcc9100ae506ceac948a796106470bd"
+              "url": "https://github.com/rigaya/QSVEnc/releases/download/8.41/QSVEncC_8.41_x64.7z",
+              "fileName": "QSVEncC_8.41_x64.7z",
+              "sha256": "aeb8b4d16cd3b258c8d9635291bc2b25fa8359585f99d76bb14b0cff98e39ae2"
             }
           ]
         },
         "linux-x64": {
-          "source": "https://github.com/rigaya/QSVEnc/releases/tag/8.40",
+          "source": "https://github.com/rigaya/QSVEnc/releases/tag/8.41",
           "assets": [
             {
-              "url": "https://github.com/rigaya/QSVEnc/releases/download/8.40/qsvencc_8.40_amd64.deb",
-              "fileName": "qsvencc_8.40_amd64.deb",
-              "sha256": "c19b432a387c984745d7b300f59e8a04869715539a47b1313c60a4fd4a9aea90"
+              "url": "https://github.com/rigaya/QSVEnc/releases/download/8.41/qsvencc_8.41_amd64.deb",
+              "fileName": "qsvencc_8.41_amd64.deb",
+              "sha256": "fbee0590f93d85e0c7f0c558d310b48f9a08973e4c00cc3c90ab0e8b459481ab"
             }
           ]
         }
