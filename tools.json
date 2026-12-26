@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T05:46:21+00:00",
+  "generatedAt": "2026-12-26T12:55:43+00:00",
   "tools": {
     "ffmpeg": {
       "version": "9.1",
@@ -79,26 +79,26 @@
       }
     },
     "nvenc": {
-      "version": "9.44",
+      "version": "9.45",
       "prerelease": false,
       "platforms": {
         "win-x64": {
-          "source": "https://github.com/rigaya/NVEnc/releases/tag/9.44",
+          "source": "https://github.com/rigaya/NVEnc/releases/tag/9.45",
           "assets": [
             {
-              "url": "https://github.com/rigaya/NVEnc/releases/download/9.44/NVEncC_9.44_x64.7z",
-              "fileName": "NVEncC_9.44_x64.7z",
-              "sha256": "c0624adae3e66229cc661ec3f8a6d381bf20b50e55aae41c616e596081792be2"
+              "url": "https://github.com/rigaya/NVEnc/releases/download/9.45/NVEncC_9.45_x64.7z",
+              "fileName": "NVEncC_9.45_x64.7z",
+              "sha256": "f4eb5f73492685a628219e90ef01e58154319203ca338d191534b865512ea2a7"
             }
           ]
         },
         "linux-x64": {
-          "source": "https://github.com/rigaya/NVEnc/releases/tag/9.44",
+          "source": "https://github.com/rigaya/NVEnc/releases/tag/9.45",
           "assets": [
             {
-              "url": "https://github.com/rigaya/NVEnc/releases/download/9.44/nvencc_9.44_amd64.deb",
-              "fileName": "nvencc_9.44_amd64.deb",
-              "sha256": "a658e4ae60535b6d8cc1e430dd77f00e8ee071f72a13afc7b6c9f1fd6113ef2c"
+              "url": "https://github.com/rigaya/NVEnc/releases/download/9.45/nvencc_9.45_amd64.deb",
+              "fileName": "nvencc_9.45_amd64.deb",
+              "sha256": "b7ffcc3baeffad7d4ad48ee324ac242aa4f5b9b98e3c911bb3f4528c06ada05c"
             }
           ]
         }
