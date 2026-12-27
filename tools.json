@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T05:38:11+00:00",
+  "generatedAt": "2026-12-27T13:07:22+00:00",
   "tools": {
     "ffmpeg": {
       "version": "9.1",
@@ -131,26 +131,26 @@
       }
     },
     "vceenc": {
-      "version": "9.25",
+      "version": "9.26",
       "prerelease": false,
       "platforms": {
         "win-x64": {
-          "source": "https://github.com/rigaya/VCEEnc/releases/tag/9.25",
+          "source": "https://github.com/rigaya/VCEEnc/releases/tag/9.26",
           "assets": [
             {
-              "url": "https://github.com/rigaya/VCEEnc/releases/download/9.25/VCEEncC_9.25_x64.7z",
-              "fileName": "VCEEncC_9.25_x64.7z",
-              "sha256": "a70054061ddf3c1e86d59851f3e965199a85adee96443f5f78fef8e3750bc1ef"
+              "url": "https://github.com/rigaya/VCEEnc/releases/download/9.26/VCEEncC_9.26_x64.7z",
+              "fileName": "VCEEncC_9.26_x64.7z",
+              "sha256": "56897025b6048b20254bf8261a127d45b064896d5920cdfd84c4ca029fde4839"
             }
           ]
         },
         "linux-x64": {
-          "source": "https://github.com/rigaya/VCEEnc/releases/tag/9.25",
+          "source": "https://github.com/rigaya/VCEEnc/releases/tag/9.26",
           "assets": [
             {
-              "url": "https://github.com/rigaya/VCEEnc/releases/download/9.25/vceencc_9.25_amd64.deb",
-              "fileName": "vceencc_9.25_amd64.deb",
-              "sha256": "5716a0d0c89ca1726a4cf8df69ee0f5176847d28cd63c21f13a199d9dece61c8"
+              "url": "https://github.com/rigaya/VCEEnc/releases/download/9.26/vceencc_9.26_amd64.deb",
+              "fileName": "vceencc_9.26_amd64.deb",
+              "sha256": "5538a640b923678d9963f9c6933c8a272988f5b3d99ab41eb263f8ff18fcd94a"
             }
           ]
         }
